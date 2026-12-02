@@ -1,0 +1,71 @@
+load("@cargo//:cargo.bzl", "EDITION", "VERSION")
+load("@crates//:defs.bzl", "all_crate_deps")
+load("@rules_rust//rust:defs.bzl", "rust_binary", "rust_test")
+load("@vscode//:defs.bzl", "VSCODE_EXE")
+
+package(default_visibility = ["//visibility:public"])
+
+rust_binary(
+    name = "pair",
+    srcs = glob(["src/**/*.rs"]),
+    # vsix.rs compiles the VS Code extension in.
+    compile_data = ["//editors/vscode"],
+    edition = EDITION,
+    rustc_flags = ["-Funsafe_code"],
+    version = VERSION,
+    deps = all_crate_deps(normal = True) + ["//crates/pair-core"],
+)
+
+rust_test(
+    name = "unit",
+    size = "small",
+    crate = ":pair",
+    edition = EDITION,
+)
+
+# End to end: each test drives the `pair` built here against real editors,
+# the pinned ones from //bazel/editors, never whatever the machine has.
+_E2E_ENV = {
+    "PAIR_BIN": "$(rootpath :pair)",
+    "PAIR_NVIM": "$(rootpath @nvim//:nvim)",
+    "PAIR_REPO_DIR": ".",
+    # An editor that can't be found fails the test rather than skipping it.
+    "PAIR_REQUIRE_EDITORS": "1",
+    "PAIR_VSCODE": "$(rootpath @vscode//:app)/" + VSCODE_EXE,
+}
+
+_E2E_DATA = [
+    ":pair",
+    "//editors/nvim",
+    "//editors/vscode",
+    "@nvim//:nvim",
+    "@vscode//:app",
+]
+
+[
+    rust_test(
+        name = name,
+        size = "medium" if needs_gui else "small",
+        srcs = ["tests/{}.rs".format(name)],
+        crate_root = "tests/{}.rs".format(name),
+        data = _E2E_DATA,
+        edition = EDITION,
+        env = _E2E_ENV,
+        # The tests ask for the binary by Cargo's name for it; PAIR_BIN wins.
+        rustc_env = {"CARGO_BIN_EXE_pair": "pair"},
+        # VS Code is a GUI app: it needs the window server, and its IPC
+        # socket lives in /tmp (macOS caps socket paths at 103 bytes).
+        tags = ["no-sandbox"] if needs_gui else [],
+        deps = all_crate_deps(normal = True) + [
+            "//crates/pair-core",
+            "//crates/pair-testkit",
+        ],
+    )
+    for name, needs_gui in [
+        ("conformance_fake", False),
+        ("conformance_nvim", False),
+        ("conformance_vscode", True),
+        ("launch", True),
+        ("showcase", True),
+    ]
+]

@@ -1,0 +1,17 @@
+common --enable_platform_specific_config
+
+# Clippy runs on every Rust target, and its warnings fail the build.
+# `--config=fast` skips it for a quick edit-test loop.
+build --aspects=@rules_rust//rust:defs.bzl%rust_clippy_aspect
+build --output_groups=+clippy_checks
+build --@rules_rust//rust/settings:clippy_flags=-Dwarnings
+build:fast --aspects=
+build:fast --output_groups=-clippy_checks
+
+# Tests see only what their BUILD file gives them.
+build --incompatible_strict_action_env
+test --test_output=errors
+test --test_verbose_timeout_warnings
+
+# Personal settings, not checked in.
+try-import %workspace%/user.bazelrc

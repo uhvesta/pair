@@ -1,0 +1,70 @@
+module(name = "pair")
+
+bazel_dep(name = "rules_rust", version = "0.74.0")
+bazel_dep(name = "rules_cc", version = "0.2.26")
+bazel_dep(name = "llvm", version = "0.8.18")
+bazel_dep(name = "platforms", version = "1.1.0")
+bazel_dep(name = "bazel_skylib", version = "1.9.2")
+bazel_dep(name = "toml.bzl", version = "0.5.0")
+
+# The Rust toolchain repositories load rules_shell.
+bazel_dep(name = "rules_shell", version = "0.8.0")
+
+# MARK: - C/C++
+
+# Hermetic LLVM: a zero-sysroot C/C++ toolchain that brings its own libc and
+# downloads the macOS SDK, so no host compiler, Xcode or sysroot is used.
+# Rust links through it.
+register_toolchains("@llvm//toolchain:all")
+
+# @llvm passes -rtlib=compiler-rt on every link; clang's Darwin driver ignores
+# it, so every macOS link warned. The patch keeps it for ELF targets only.
+single_version_override(
+    module_name = "llvm",
+    patch_strip = 1,
+    patches = ["//bazel/toolchains/llvm:llvm_no_rtlib_on_macos.patch"],
+)
+
+# MARK: - Rust
+
+# The toolchain is the one Cargo.toml's `rust-version` names.
+rust_from_cargo = use_extension("//bazel/toolchains/rust:toolchain.bzl", "rust_from_cargo")
+use_repo(rust_from_cargo, "cargo", "rust_toolchains")
+
+register_toolchains("@rust_toolchains//:all")
+
+# rules_rust's build script runner drops AR when it is libtool, as @llvm's is
+# on macOS, so cc-rs falls back to /usr/bin/ar, which needs Xcode or the
+# Command Line Tools. The patch passes it through.
+single_version_override(
+    module_name = "rules_rust",
+    patch_strip = 1,
+    patches = ["//bazel/toolchains/rust:rules_rust_libtool_ar.patch"],
+)
+
+# Crates for the Cargo workspace (Cargo.toml, Cargo.lock). After changing
+# dependencies, repin with `CARGO_BAZEL_REPIN=1 bazel mod tidy`.
+crate = use_extension("@rules_rust//crate_universe:extensions.bzl", "crate")
+crate.from_cargo(
+    name = "crates",
+    cargo_lockfile = "//:Cargo.lock",
+    lockfile = "//:cargo-bazel-lock.json",
+    manifests = ["//:Cargo.toml"],
+    supported_platform_triples = [
+        "aarch64-apple-darwin",
+        "x86_64-apple-darwin",
+        "aarch64-unknown-linux-gnu",
+        "x86_64-unknown-linux-gnu",
+    ],
+)
+use_repo(crate, "crates")
+
+# MARK: - Editors for the end-to-end tests
+
+nvim = use_repo_rule("//bazel/editors:editors.bzl", "nvim")
+
+nvim(name = "nvim")
+
+vscode = use_repo_rule("//bazel/editors:editors.bzl", "vscode")
+
+vscode(name = "vscode")

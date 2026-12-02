@@ -1,0 +1,10 @@
+# The VS Code extension. `pair` compiles these files in, to write its .vsix.
+filegroup(
+    name = "vscode",
+    srcs = [
+        "README.md",
+        "extension.js",
+        "package.json",
+    ],
+    visibility = ["//visibility:public"],
+)

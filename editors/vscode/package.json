@@ -1,0 +1,59 @@
+{
+  "name": "pair",
+  "displayName": "pair: AI pair programmer",
+  "description": "Watch your coding agent work in your editor at human pace: a second cursor, narration, confirmed commands. You can take over at any moment.",
+  "version": "0.1.0",
+  "publisher": "uhvesta",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/uhvesta/pair"
+  },
+  "engines": {
+    "vscode": "^1.90.0"
+  },
+  "categories": [
+    "AI",
+    "Other"
+  ],
+  "main": "./extension.js",
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "contributes": {
+    "commands": [
+      { "command": "pair.start", "title": "pair: Start" },
+      { "command": "pair.stop", "title": "pair: Stop" },
+      { "command": "pair.say", "title": "pair: Tell the agent…" },
+      { "command": "pair.interrupt", "title": "pair: Interrupt the agent" },
+      { "command": "pair.pause", "title": "pair: Pause playback" },
+      { "command": "pair.resume", "title": "pair: Resume playback" },
+      { "command": "pair.takeTurn", "title": "pair: Take the turn" },
+      { "command": "pair.handBack", "title": "pair: Hand the turn back" },
+      { "command": "pair.showLog", "title": "pair: Show narration" },
+      { "command": "pair.setSpeed", "title": "pair: Set typing speed…" }
+    ],
+    "keybindings": [
+      { "command": "pair.interrupt", "key": "ctrl+alt+escape", "mac": "cmd+alt+escape" },
+      { "command": "pair.say", "key": "ctrl+alt+p", "mac": "cmd+alt+p" }
+    ],
+    "configuration": {
+      "title": "pair",
+      "properties": {
+        "pair.bin": { "type": "string", "default": "", "description": "Path to the pair binary. Empty: `pair` on PATH." },
+        "pair.autostart": { "type": "boolean", "default": true, "description": "Start pair when a folder opens." },
+        "pair.confirmCommands": { "type": "boolean", "default": true, "description": "Ask before running a command the agent wants to run." },
+        "pair.autosave": { "type": "boolean", "default": true, "description": "Save files the agent edited after each batch and before commands." },
+        "pair.watch": { "type": "boolean", "default": true, "description": "Replay changes made to files outside the editor (by shell tools)." },
+        "pair.typingSpeed": { "type": "number", "default": 0, "minimum": 0, "maximum": 5000, "markdownDescription": "How fast the agent types, in words a minute (a word is 5 characters): `50` is slow, `150` brisk. Pauses, moves and narration scale with it. `0` lets the agent choose (default about 270 WPM). Also: **pair: Set typing speed…**" },
+        "pair.speed": { "type": "number", "default": 1, "minimum": 0.1, "maximum": 20, "description": "Playback speed multiplier (1 = about 270 WPM). Ignored when Typing Speed is set." }
+      }
+    },
+    "colors": [
+      { "id": "pair.cursor", "description": "The agent's cursor", "defaults": { "dark": "#f5a524", "light": "#c77700", "highContrast": "#ffb000" } },
+      { "id": "pair.selection", "description": "The agent's selection", "defaults": { "dark": "#f5a52433", "light": "#c7770026", "highContrast": "#ffb00044" } },
+      { "id": "pair.point", "description": "What the agent points at", "defaults": { "dark": "#3b82f633", "light": "#3b82f626", "highContrast": "#3b82f655" } },
+      { "id": "pair.external", "description": "Changes made outside the editor", "defaults": { "dark": "#a855f733", "light": "#a855f726", "highContrast": "#a855f755" } }
+    ]
+  }
+}

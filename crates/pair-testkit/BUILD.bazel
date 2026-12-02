@@ -1,0 +1,16 @@
+load("@cargo//:cargo.bzl", "EDITION", "VERSION")
+load("@crates//:defs.bzl", "all_crate_deps")
+load("@rules_rust//rust:defs.bzl", "rust_library")
+
+package(default_visibility = ["//visibility:public"])
+
+rust_library(
+    name = "pair-testkit",
+    testonly = True,
+    srcs = glob(["src/**/*.rs"]),
+    crate_name = "pair_testkit",
+    edition = EDITION,
+    rustc_flags = ["-Funsafe_code"],
+    version = VERSION,
+    deps = all_crate_deps(normal = True) + ["//crates/pair-core"],
+)
