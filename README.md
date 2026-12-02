@@ -1,5 +1,7 @@
 # pair
 
+slop fork of `https://github.com/faiface/ai-pair`
+
 pair lets your coding agent work in your editor while you watch. It moves a second cursor and types at a human pace, narrating as it goes. You can take over at any moment.
 
 It works with these agents:
